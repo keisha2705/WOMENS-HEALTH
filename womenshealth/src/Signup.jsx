@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom"; // 1. Import useNavigate
+import { apiUrl } from "./api";
 import "./index.css";
 
 export default function SignUp() { // Removed prop
@@ -58,12 +59,10 @@ export default function SignUp() { // Removed prop
     
     setIsLoading(true);
 
-    try {
+        try {
       console.log("Form passed validation! Dispatching payload to MongoDB now...", formData);
 
-      
-      const response = await fetch("http://32.198.180", {
-
+      const res = await fetch(apiUrl('/api/auth/signup'), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -74,9 +73,9 @@ export default function SignUp() { // Removed prop
         })
       });
 
-      const data = await response.json();
-      
-      if (!response.ok) {
+
+      const data = await res.json();
+      if (!res.ok) {
         throw new Error(data.error || "Registration error occurred while writing to MongoDB.");
       }
 

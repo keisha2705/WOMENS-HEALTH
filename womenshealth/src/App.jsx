@@ -18,6 +18,7 @@ import AskHer from "./AskHer.jsx";
 import Calender from "./Calender.jsx";
 import BookingPage from "./BookingPage.jsx";
 import Wishlist from "./Wishlist.jsx";
+import NotFound from "./NotFound.jsx";
 
 // Role-Based Guard Component
 function ProtectedRoute({ children, allowedRoles }) {
@@ -127,10 +128,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* Fallback Error Page */}
-        <Route path="/unauthorized" element={<ErrorPage message="Access Denied" />} />
-        <Route path="*" element={<ErrorPage message="Page Not Found" />} />
+        
+<Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

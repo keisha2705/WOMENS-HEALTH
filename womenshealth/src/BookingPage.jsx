@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
-import Navbar from "./Navbar"
+import React, { useState, useEffect, useMemo } from "react"; 
+import Navbar from "./Navbar";
 import { DOCTORS_DATA } from "./doctorsData";
+import { apiUrl } from "./api";
 import "./doctorspage.css";
 
 export default function DoctorsPage() {
@@ -93,7 +94,8 @@ export default function DoctorsPage() {
     }
 
     try {
-      const res = await fetch("http://32.198.180", {
+      
+  const res = await fetch(apiUrl('/api/bookings/new'),{
 
         method: "POST",
 

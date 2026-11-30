@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { apiUrl } from "./api";
 import "./calender.css"; // Save style file below
 
 export default function Calender() {
@@ -15,7 +16,8 @@ export default function Calender() {
       
       try {
        
-        const res = await fetch("http://32.198.180", {
+        
+  const res = await fetch(apiUrl('/api/tracker/logs'), {
 
           method: "GET",
           headers: {

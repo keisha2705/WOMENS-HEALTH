@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom"; // Import useNavigate
+import { apiUrl } from "./api";
 import "./index.css";
 
 export default function SignIn() {
@@ -21,22 +22,22 @@ export default function SignIn() {
 
     setIsLoading(true);
 
-    try {
-      const response = await fetch("http://32.198.180", {
-
+       try {
+      const res = await fetch(apiUrl('/api/auth/signin'), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      const data = await res.json(); 
 
-      if (!response.ok) {
+      if (!res.ok) { 
         throw new Error(data.error || "Invalid username or password match.");
       }
 
       // 1. Save credentials to storage
       localStorage.setItem("authToken", data.token);
+
       const userRole = data.user?.role || "user"; 
       localStorage.setItem("userRole", userRole);
       if (userRole === "doctor") {

@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react"; 
 import "./trackerpage.css";
 import Footer from "./Footer.jsx";"./Footer.jsx"
 import Navbar from "./Navbar.jsx"
+import { apiUrl } from "./api";
 
 export default function TrackerPage() {
   // Data structural state configurations
@@ -59,16 +60,15 @@ export default function TrackerPage() {
         return;
       }
 
-      try {
-        const res = await fetch("http://32.198.180", {
+   try {
+  const res = await fetch(apiUrl('/api/tracker/logs'), {
+    method: "GET",
+    headers: {
+      "Authorization": activeToken,
+      "Content-Type": "application/json",
+    },
+  });
 
-          method: "GET",
-          headers: {
-            Authorization: activeToken,
-            "Content-Type": "application/json",
-          },
-        });
-        
         if (!res.ok) {
           throw new Error("Could not pull logs from endpoint tracking database.");
         }
@@ -100,11 +100,10 @@ export default function TrackerPage() {
     let storedToken = localStorage.getItem("authToken") || sessionStorage.getItem("authToken");
 
     try {
-      // 💡 CONNECTED TO BACKEND: POST /api/tracker/log
-      const res = await fetch("http://localhost:3000/api/tracker/log", {
+      const res = await fetch(apiUrl('/api/tracker/log'), {
         method: "POST",
         headers: {
-          // 🛠️ FIXED: Securely attaches the Basic Auth wrapper your server requires to accept the write
+          //  FIXED: Securely attaches the Basic Auth wrapper your server requires to accept the write
           "Authorization": `Basic ${storedToken}`, 
           "Content-Type": "application/json"
         },
@@ -132,81 +131,102 @@ export default function TrackerPage() {
     }
   };
 
-const cycleData = useMemo(() => {
-  // 1. FIXED: Determine the clean base date source
-  let baseStartDate = new Date(startDate); // Read directly from your input date picker state by default
-
-  // 2. If a database log history *does* exist, read the most recent entry from the array instead
-  if (logs && Array.isArray(logs) && logs.length > 0) {
-    const latestLog = logs[0];
-    if (latestLog && latestLog.startDate) {
-      baseStartDate = new Date(latestLog.startDate);
+  const cycleData = useMemo(() => {
+    
+    if (!logs || !Array.isArray(logs) || logs.length === 0) {
+      return {
+        currentCycleDay: 1,
+        daysUntilNextPeriod: 28,
+        daysUntilPMS: 24,
+        pmsStatus: "Low Risk",
+        currentPhase: "Follicular Phase",
+        formattedNextPeriod: "Awaiting Log Entries",
+      };
     }
-  }
 
-  // 3. Safety validation check if the target dates parse incorrectly
-  if (isNaN(baseStartDate.getTime())) {
-    return {
-      currentCycleDay: 1,
-      daysUntilNextPeriod: "—",
-      daysUntilPMS: "—",
-      pmsStatus: "Low Risk",
-      currentPhase: "Follicular Phase",
-      formattedNextPeriod: "Awaiting Log Entries",
-    };
-  }
+    try {
+      const latestLog = logs[0] || logs[logs.length - 1];
 
-  const today = new Date();
-  baseStartDate.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
+      // Double-check the document node holds a valid parameter property before performing Date math
+      if (!latestLog || !latestLog.startDate) {
+        return {
+          currentCycleDay: 1,
+          daysUntilNextPeriod: 28,
+          daysUntilPMS: 24,
+          pmsStatus: "Low Risk",
+          currentPhase: "Follicular Phase",
+          formattedNextPeriod: "Awaiting Log Entries",
+        };
+      }
 
-  const diffTime = today.getTime() - baseStartDate.getTime();
-  const daysSinceStart = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      const start = new Date(latestLog.startDate);
+      const today = new Date();
 
-  // 4. FIXED: The math engine will now dynamically react to whatever you type in the cycleLength input field
-  const currentCycleDay = ((daysSinceStart % cycleLength) + cycleLength) % cycleLength + 1;
+      // Reset hourly parameters to calculate raw calendar day gaps without time zone shift bugs
+      start.setHours(0, 0, 0, 0);
+      today.setHours(0, 0, 0, 0);
 
-  const nextPeriodStart = new Date(baseStartDate.getTime());
-  const completedCycles = Math.floor(daysSinceStart / cycleLength) + (daysSinceStart >= 0 ? 1 : 0);
-  nextPeriodStart.setDate(baseStartDate.getDate() + (completedCycles * cycleLength));
+      const diffTime = today.getTime() - start.getTime();
+      const daysSinceStart = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-  const daysUntilNextPeriod = Math.ceil((nextPeriodStart.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      // Handle calculations using the user's cycle length value matching state
+      const currentCycleDay = ((daysSinceStart % cycleLength) + cycleLength) % cycleLength + 1;
 
-  const pmsStartDay = cycleLength - 4;
-  let daysUntilPMS = 0;
-  let pmsStatus = "Low Risk";
+      const nextPeriodStart = new Date(start.getTime());
+      const completedCycles = Math.floor(daysSinceStart / cycleLength) + (daysSinceStart >= 0 ? 1 : 0);
 
-  if (currentCycleDay >= pmsStartDay) {
-    pmsStatus = "Active Phase";
-    daysUntilPMS = 0;
-  } else {
-    daysUntilPMS = pmsStartDay - currentCycleDay + 1;
-    pmsStatus = daysUntilPMS <= 3 ? "Approaching" : "Low Risk";
-  }
+      nextPeriodStart.setDate(start.getDate() + (completedCycles * cycleLength));
 
-  let currentPhase = "Follicular Phase";
-  if (currentCycleDay <= 5) {
-    currentPhase = "Menstruation";
-  } else if (currentCycleDay <= 13) {
-    currentPhase = "Follicular Phase";
-  } else if (currentCycleDay <= 16) {
-    currentPhase = "Ovulation";
-  } else {
-    currentPhase = "Luteal Phase";
-  }
+      const daysUntilNextPeriod = Math.ceil((nextPeriodStart.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
-  const options = { month: "short", day: "numeric" };
-  const formattedNextPeriod = nextPeriodStart.toLocaleDateString("en-US", options);
+      const pmsStartDay = cycleLength - 4;
+      let daysUntilPMS = 0;
+      let pmsStatus = "Low Risk";
 
-  return {
-    currentCycleDay,
-    daysUntilNextPeriod,
-    daysUntilPMS,
-    pmsStatus,
-    currentPhase,
-    formattedNextPeriod,
-  };
-}, [logs, cycleLength, startDate]); // Added startDate to calculation re-trigger array
+      if (currentCycleDay >= pmsStartDay) {
+        pmsStatus = "Active Phase";
+        daysUntilPMS = 0;
+      } else {
+        daysUntilPMS = pmsStartDay - currentCycleDay + 1;
+        pmsStatus = daysUntilPMS <= 3 ? "Approaching" : "Low Risk";
+      }
+
+      let currentPhase = "Follicular Phase";
+      if (currentCycleDay <= 5) {
+        currentPhase = "Menstruation";
+      } else if (currentCycleDay <= 13) {
+        currentPhase = "Follicular Phase";
+      } else if (currentCycleDay <= 16) {
+        currentPhase = "Ovulation";
+      } else {
+        currentPhase = "Luteal Phase";
+      }
+
+      const options = { month: "short", day: "numeric" };
+      const formattedNextPeriod = nextPeriodStart.toLocaleDateString("en-US", options);
+
+      return {
+        currentCycleDay,
+        daysUntilNextPeriod,
+        daysUntilPMS,
+        pmsStatus,
+        currentPhase,
+        formattedNextPeriod,
+      };
+
+    } catch (mathError) {
+      console.error("Failsafe mathematical error caught:", mathError);
+      return {
+        currentCycleDay: 1,
+        daysUntilNextPeriod: 28,
+        daysUntilPMS: 24,
+        pmsStatus: "Low Risk",
+        currentPhase: "Follicular Phase",
+        formattedNextPeriod: "Processing Error",
+      };
+    }
+  }, [logs, cycleLength]);
+ // Added startDate to calculation re-trigger array
 
 
 

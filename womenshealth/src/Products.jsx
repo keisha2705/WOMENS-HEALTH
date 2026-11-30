@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { apiUrl } from "./api";
 import "./Productspage.css";
 
 export default function Products() {
@@ -33,7 +34,7 @@ export default function Products() {
       );
 
       
-      const res = await fetch("http://32.198.180", {
+      const res = await fetch(apiUrl('/api/products'), {
 
         method: "POST",
         headers: {

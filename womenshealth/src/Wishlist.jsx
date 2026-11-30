@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PRODUCT_CATALOG } from "./products";
+import { apiUrl } from "./api";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import "./Wishlist.css";
@@ -9,7 +10,10 @@ export default function Wishlist() {
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notesState, setNotesState] = useState({});
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
+    let isMounted = true;
+
     async function fetchWishlist() {
       const storedToken = localStorage.getItem("authToken");
 
@@ -18,37 +22,40 @@ export default function Wishlist() {
         return;
       }
 
+      // Safety structural barrier: Force clear the loading view if the connection stalls out
+      const timeoutId = setTimeout(() => {
+        if (isMounted) {
+          console.warn(
+            "Database response exceeded safety limits. Reverting to local storage tracking.",
+          );
+          const savedWishlist =
+            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          setWishlistItems(savedWishlist);
+          setLoading(false);
+        }
+      }, 5000); // 5-second automatic fallback execution guard
+
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/wishlist`, {
+        const res = await fetch(apiUrl('/api/wishlist'), {
           method: "GET",
           headers: {
-            Authorization: `Basic ${storedToken}`, 
+            Authorization: `Basic ${storedToken}`,
             "Content-Type": "application/json",
           },
         });
 
-        if (res.ok) {
-          const dbProductIds = await res.json(); 
+        clearTimeout(timeoutId);
 
-          console.log(
-            "Raw Wishlist Array data received from MongoDB Atlas:",
-            dbProductIds,
-          );
-
+        if (res.ok && isMounted) {
+          const dbProductIds = await res.json();
           if (Array.isArray(dbProductIds) && dbProductIds.length > 0) {
             const cleanDbIds = dbProductIds.map((id) => String(id).trim());
-
             const matchedProducts = PRODUCT_CATALOG.filter((catalogItem) => {
               const catalogId = String(
                 catalogItem.id || catalogItem._id || "",
               ).trim();
               return cleanDbIds.includes(catalogId);
             });
-
-            console.log(
-              "Successfully matched catalog products count:",
-              matchedProducts.length,
-            );
 
             if (matchedProducts.length > 0) {
               setWishlistItems(matchedProducts);
@@ -57,29 +64,41 @@ export default function Wishlist() {
             }
           }
         }
-        const savedWishlist =
-          JSON.parse(localStorage.getItem("userWishlist")) || [];
-        setWishlistItems(savedWishlist);
+
+        if (isMounted) {
+          const savedWishlist =
+            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          setWishlistItems(savedWishlist);
+        }
       } catch (err) {
         console.error(
           "MongoDB fetch check failure recovery mode activated:",
           err,
         );
-        const savedWishlist =
-          JSON.parse(localStorage.getItem("userWishlist")) || [];
-        setWishlistItems(savedWishlist);
+        clearTimeout(timeoutId);
+        if (isMounted) {
+          const savedWishlist =
+            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          setWishlistItems(savedWishlist);
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     }
+
     fetchWishlist();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleRemoveFromWishlist = async (productId) => {
     const storedToken = localStorage.getItem("authToken");
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/wishlist/remove`, {
-        method: "DELETE", // Hits your exact deletion endpoint route
+      // REPLACE THE REMOVE FETCH LINE WITH THIS:
+      const res = await fetch(apiUrl('/api/wishlist/remove'), {
+        method: "DELETE",
         headers: {
           Authorization: `Basic ${storedToken}`,
           "Content-Type": "application/json",
@@ -93,7 +112,6 @@ export default function Wishlist() {
         throw new Error(data.error || "Failed to remove item.");
       }
 
-      // Success: Drops the card from the screen array layout instantly
       setWishlistItems(
         wishlistItems.filter((item) => (item.id || item._id) !== productId),
       );
@@ -112,17 +130,18 @@ export default function Wishlist() {
     const userNotes = notesState[productId] || "";
 
     try {
-      const res = await fetch("http://32.198.180", {
-
-        headers: {
-          Authorization: storedToken,
-          "Content-Type": "application/json",
+      const res = await fetch(apiUrl('/api/wishlist/notes'), {
+          method: "PUT",
+          headers: {
+            Authorization: `Basic ${storedToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            productId: productId,
+            userNotes: userNotes,
+          }),
         },
-        body: JSON.stringify({
-          productId: productId,
-          userNotes: userNotes,
-        }),
-      });
+      );
 
       const data = await res.json();
 
@@ -137,7 +156,6 @@ export default function Wishlist() {
     }
   };
 
-  // Handle local text changes inside notes boxes before user hits save
   const handleNotesTextChange = (productId, text) => {
     setNotesState((prev) => ({
       ...prev,
@@ -245,6 +263,7 @@ export default function Wishlist() {
                             onChange={(e) =>
                               handleNotesTextChange(dbId, e.target.value)
                             }
+                            className="wishlist-notes-input"
                           />
                           <button
                             type="button"
@@ -264,11 +283,11 @@ export default function Wishlist() {
                           >
                             View Deep-Dive Analysis →
                           </Link>
-                  
+
                           <button
                             type="button"
                             className="remove-wishlist-item-btn"
-                            onClick={() => handleRemoveFromWishlist(product.id)}
+                            onClick={() => handleRemoveFromWishlist(dbId)}
                           >
                             Remove
                           </button>
