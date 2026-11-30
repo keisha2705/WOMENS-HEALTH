@@ -62,21 +62,34 @@ export default function SignUp() { // Removed prop
         try {
       console.log("Form passed validation! Dispatching payload to MongoDB now...", formData);
 
-      const res = await fetch(apiUrl('/api/auth/signup'), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name.trim(),
-          email: formData.email.trim().toLowerCase(),
-          password: formData.password,
-          role: "user" 
-        })
-      });
+      let res;
+      try {
+        res = await fetch(apiUrl('/api/auth/signup'), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name.trim(),
+            email: formData.email.trim().toLowerCase(),
+            password: formData.password,
+            role: "user" 
+          })
+        });
+      } catch (networkErr) {
+        // fetch() rejects on network failure, CORS blocking, or unreachable backend
+        throw new Error(
+          "Could not reach the server. Please check your connection and that the backend is running, then try again."
+        );
+      }
 
-
-      const data = await res.json();
+      // Tolerate non-JSON error bodies (e.g. proxy/CORS HTML error pages)
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
       if (!res.ok) {
-        throw new Error(data.error || "Registration error occurred while writing to MongoDB.");
+        throw new Error((data && data.error) || "Registration error occurred while writing to MongoDB.");
       }
 
       console.log("User successfully written to MongoDB Atlas collection documents!", data);

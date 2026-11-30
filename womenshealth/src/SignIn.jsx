@@ -23,16 +23,34 @@ export default function SignIn() {
     setIsLoading(true);
 
        try {
-      const res = await fetch(apiUrl('/api/auth/signin'), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      let res;
+      try {
+        res = await fetch(apiUrl('/api/auth/signin'), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+      } catch (networkErr) {
+        // fetch() rejects on network failure, CORS blocking, or unreachable backend
+        throw new Error(
+          "Could not reach the server. Please check your connection and that the backend is running, then try again."
+        );
+      }
 
-      const data = await res.json(); 
+      // Tolerate non-JSON error bodies (e.g. proxy/CORS HTML error pages)
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
 
       if (!res.ok) { 
-        throw new Error(data.error || "Invalid username or password match.");
+        throw new Error((data && data.error) || "Invalid username or password match.");
+      }
+
+      if (!data || !data.token) {
+        throw new Error("Unexpected response from the server. Please try again.");
       }
 
       // 1. Save credentials to storage
