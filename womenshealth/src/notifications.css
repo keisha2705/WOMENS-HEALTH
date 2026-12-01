@@ -1,0 +1,141 @@
+/* ==========================================================================
+   Cute on-brand toast notifications — W-health design language
+   Blush canvas, white cards, mulberry accent, Inter + Playfair Display.
+   ========================================================================== */
+
+.toast-viewport {
+  position: fixed;
+  z-index: 9999;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none; /* let clicks pass through the empty gutters */
+  font-family: 'Inter', sans-serif;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  position: relative;
+  padding: 1rem 1.1rem;
+  border-radius: 18px;                       /* soft, cute corners */
+  background: #FFFFFF;
+  color: #3D1A24;                            /* deep mulberry text */
+  border: 1px solid #EFE3E5;                 /* ultra-fine hairline */
+  border-left: 5px solid var(--toast-accent, #8E2B43);
+  box-shadow:
+    0 14px 34px rgba(61, 26, 36, 0.12),
+    0 4px 12px rgba(142, 43, 67, 0.06);
+  overflow: hidden;
+}
+
+/* Soft pastel wash tint per type */
+.toast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--toast-accent, #8E2B43), transparent 70%);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.toast__icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--toast-accent, #8E2B43);
+  background: #FDF9F9;
+  border: 1px solid #EFE3E5;
+  margin-top: 1px;
+}
+
+.toast__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toast__title {
+  display: block;
+  font-family: 'Playfair Display', serif;
+  font-weight: 500;
+  font-size: 0.98rem;
+  color: #3D1A24;
+  margin-bottom: 0.15rem;
+  letter-spacing: -0.01em;
+}
+
+.toast__message {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #614E52;                            /* muted warm body */
+  white-space: pre-line;                     /* respect newlines */
+  word-break: break-word;
+}
+
+.toast__close {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: #8E797D;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.toast__close:hover {
+  background: #FDF9F9;
+  color: #3D1A24;
+  transform: scale(1.08);
+}
+
+/* Type accents */
+.toast--success { --toast-accent: #8E2B43; }
+.toast--error   { --toast-accent: #C62828; }
+.toast--warning { --toast-accent: #B26A00; }
+.toast--info    { --toast-accent: #8E2B43; }
+
+/* Cute entrance */
+.toast--enter {
+  animation: toast-pop 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes toast-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Accessible motion */
+@media (prefers-reduced-motion: reduce) {
+  .toast--enter { animation: none; }
+  .toast__close { transition: none; }
+}
+
+/* Mobile: stack full-width at bottom */
+@media (max-width: 480px) {
+  .toast-viewport {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    width: auto;
+  }
+}

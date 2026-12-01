@@ -19,6 +19,7 @@ import Calender from "./Calender.jsx";
 import BookingPage from "./BookingPage.jsx";
 import Wishlist from "./Wishlist.jsx";
 import NotFound from "./NotFound.jsx";
+import { NotificationProvider } from "./notifications.jsx";
 
 // Role-Based Guard Component
 function ProtectedRoute({ children, allowedRoles }) {
@@ -37,6 +38,7 @@ function ProtectedRoute({ children, allowedRoles }) {
 
 export default function App() {
   return (
+    <NotificationProvider>
     <BrowserRouter>
       <Routes>
         {/* Public Routes */}
@@ -132,5 +134,6 @@ export default function App() {
 <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
+    </NotificationProvider>
   );
 }

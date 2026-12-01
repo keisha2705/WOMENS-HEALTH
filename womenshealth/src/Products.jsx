@@ -2,11 +2,19 @@ import React, { useState, useEffect } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import { apiUrl } from "./api";
+import { useNotify } from "./notifications.jsx";
+
+const IMG_FALLBACK = "/WhImages/wh30.jpg";
+const handleImgError = (e) => {
+  if (e.currentTarget.src.endsWith(IMG_FALLBACK)) return;
+  e.currentTarget.src = IMG_FALLBACK;
+};
 import "./Productspage.css";
 
 export default function Products() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [wishlist, setWishlist] = useState([]);
+  const notify = useNotify();
 
   useEffect(() => {
     const savedWishlist =
@@ -20,12 +28,18 @@ export default function Products() {
 
     // Safety check guard clause
     if (!storedToken) {
-      alert("No active session found. Please log back in to your account.");
+      notify("No active session found. Please log back in to your account.", { type: "error" });
       return;
     }
 
     // Capture whichever ID is currently present on the active product card node object
     const targetProductId = product._id || product.id;
+
+    // Cannot bookmark anything without a stable product identifier
+    if (!targetProductId) {
+      notify("Unable to add this product to your wishlist: missing product ID.", { type: "error" });
+      return;
+    }
 
     try {
       console.log(
@@ -34,7 +48,8 @@ export default function Products() {
       );
 
       
-      const res = await fetch(apiUrl('/api/products'), {
+      // Persist the bookmark to the user's wishlist (NOT the Products catalog)
+      const res = await fetch(apiUrl('/api/wishlist/add'), {
 
         method: "POST",
         headers: {
@@ -54,9 +69,10 @@ export default function Products() {
         );
       }
 
-      alert(
+      notify(
         data.message ||
-          `${product.name || product.label} saved successfully to your MongoDB account!`,
+          `${product.name || product.label} saved successfully to your wishlist!`,
+        { type: "success" },
       );
     } catch (err) {
       console.warn(
@@ -70,8 +86,9 @@ export default function Products() {
       );
 
       if (isAlreadySaved) {
-        alert(
+        notify(
           `${product.name || product.label} is already present in your saved collection.`,
+          { type: "info" },
         );
         return;
       }
@@ -79,8 +96,9 @@ export default function Products() {
       const updatedList = [...currentWishlist, product];
       localStorage.setItem("userWishlist", JSON.stringify(updatedList));
 
-      alert(
+      notify(
         `${product.name || product.label} saved to your personal dashboard space!`,
+        { type: "success" },
       );
     }
   };
@@ -119,7 +137,7 @@ export default function Products() {
               </button>
 
               <div className="product-card-image-box">
-                <img src={product.imgSrc} alt={product.label} />
+                <img src={product.imgSrc} alt={product.label} onError={handleImgError} />
               </div>
 
               <div className="product-card-meta">
@@ -155,7 +173,7 @@ export default function Products() {
 
             <div className="modal-split-viewport">
               <div className="modal-hero-visual">
-                <img src={selectedProduct.imgSrc} alt={selectedProduct.label} />
+                <img src={selectedProduct.imgSrc} alt={selectedProduct.label} onError={handleImgError} />
                 <span className="modal-price-banner">
                   {selectedProduct.saPricing}
                 </span>
@@ -539,7 +557,7 @@ const PRODUCT_CATALOG = [
     id: "prod-pads-subzpads",
     label: "Subz Pads Reusable Pack",
     category: "Menstrual Care",
-    imgSrc: "/WhImages/wh16jpg",
+    imgSrc: "/WhImages/wh16.jpg",
     saPricing: "R150 - R220 complete kit",
     desc: "Eco-friendly, clipping sanitary pads designed for long-term school support initiatives.",
     detailedKnowledge: {
@@ -655,7 +673,7 @@ const PRODUCT_CATALOG = [
     id: "prod-pill-mural",
     label: "Oralcon Combined Pill",
     category: "Contraception",
-    imgSrc: "/WhImages/wh22.jpg",
+    imgSrc: "/WhImages/wh22.png",
     saPricing: "R20 - R50 (Often Free at State Clinics)",
     desc: "Widely utilized public and private sector low-cost daily birth control option.",
     detailedKnowledge: {
@@ -674,7 +692,7 @@ const PRODUCT_CATALOG = [
     id: "prod-patch-evra",
     label: "Evra Contraceptive Patch",
     category: "Contraception",
-    imgSrc: "/WhImages/wh22.jpg",
+    imgSrc: "/WhImages/wh22.png",
     saPricing: "R290 - R390 per month",
     desc: "Transdermal hormone delivery patch applied weekly to the skin.",
     detailedKnowledge: {
@@ -748,7 +766,7 @@ const PRODUCT_CATALOG = [
     id: "prod-iud-copper",
     label: "Nova-T Non-Hormonal Copper IUD",
     category: "Contraception",
-    imgSrc: "/WhImages/wh26.jpg",
+    imgSrc: "/WhImages/wh26.webp",
     saPricing: "R1,200 - R2,200 upfront",
     desc: "100% hormone-free copper-wrapped intrauterine framework device.",
     detailedKnowledge: {
@@ -806,7 +824,7 @@ const PRODUCT_CATALOG = [
     id: "prod-pill-ellaone",
     label: "ellaOne Advanced Emergency Pill",
     category: "Contraception",
-    imgSrc: "/WhImages/wh29.jpg",
+    imgSrc: "/WhImages/wh29.webp",
     saPricing: "R280 - R360",
     desc: "High-efficacy emergency contraceptive tablet containing ulipristal acetate.",
     detailedKnowledge: {

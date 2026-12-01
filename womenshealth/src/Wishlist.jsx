@@ -2,11 +2,29 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PRODUCT_CATALOG } from "./products";
 import { apiUrl } from "./api";
+import { useNotify } from "./notifications.jsx";
+
+const IMG_FALLBACK = "/WhImages/wh30.jpg";
+const handleImgError = (e) => {
+  if (e.currentTarget.src.endsWith(IMG_FALLBACK)) return;
+  e.currentTarget.src = IMG_FALLBACK;
+};
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import "./Wishlist.css";
 
+// Read the offline cache safely; corrupt JSON should never crash the page.
+function readLocalWishlist() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("userWishlist"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Wishlist() {
+  const notify = useNotify();
   const [wishlistItems, setWishlistItems] = useState([]);
   const [notesState, setNotesState] = useState({});
   const [loading, setLoading] = useState(true);
@@ -28,8 +46,7 @@ export default function Wishlist() {
           console.warn(
             "Database response exceeded safety limits. Reverting to local storage tracking.",
           );
-          const savedWishlist =
-            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          const savedWishlist = readLocalWishlist();
           setWishlistItems(savedWishlist);
           setLoading(false);
         }
@@ -48,7 +65,7 @@ export default function Wishlist() {
 
         if (res.ok && isMounted) {
           const dbProductIds = await res.json();
-          if (Array.isArray(dbProductIds) && dbProductIds.length > 0) {
+          if (Array.isArray(dbProductIds)) {
             const cleanDbIds = dbProductIds.map((id) => String(id).trim());
             const matchedProducts = PRODUCT_CATALOG.filter((catalogItem) => {
               const catalogId = String(
@@ -57,17 +74,18 @@ export default function Wishlist() {
               return cleanDbIds.includes(catalogId);
             });
 
-            if (matchedProducts.length > 0) {
-              setWishlistItems(matchedProducts);
-              setLoading(false);
-              return;
-            }
+            // A reachable backend is the source of truth, even when the
+            // wishlist is empty. Do not fall back to stale local data.
+            setWishlistItems(matchedProducts);
+            setLoading(false);
+            return;
           }
         }
 
+        // Backend reachable but unexpected payload, or non-OK response:
+        // fall back to locally cached wishlist entries.
         if (isMounted) {
-          const savedWishlist =
-            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          const savedWishlist = readLocalWishlist();
           setWishlistItems(savedWishlist);
         }
       } catch (err) {
@@ -77,8 +95,7 @@ export default function Wishlist() {
         );
         clearTimeout(timeoutId);
         if (isMounted) {
-          const savedWishlist =
-            JSON.parse(localStorage.getItem("userWishlist")) || [];
+          const savedWishlist = readLocalWishlist();
           setWishlistItems(savedWishlist);
         }
       } finally {
@@ -96,7 +113,6 @@ export default function Wishlist() {
   const handleRemoveFromWishlist = async (productId) => {
     const storedToken = localStorage.getItem("authToken");
     try {
-      // REPLACE THE REMOVE FETCH LINE WITH THIS:
       const res = await fetch(apiUrl('/api/wishlist/remove'), {
         method: "DELETE",
         headers: {
@@ -112,16 +128,28 @@ export default function Wishlist() {
         throw new Error(data.error || "Failed to remove item.");
       }
 
-      setWishlistItems(
-        wishlistItems.filter((item) => (item.id || item._id) !== productId),
+      setWishlistItems((prev) =>
+        prev.filter((item) => (item.id || item._id) !== productId),
       );
-      alert(
+
+      // Keep the offline cache consistent with the removal
+      try {
+        const cached = readLocalWishlist().filter(
+          (item) => String(item.id || item._id || "") !== String(productId),
+        );
+        localStorage.setItem("userWishlist", JSON.stringify(cached));
+      } catch {
+        /* ignore cache sync errors */
+      }
+
+      notify(
         data.message ||
           "Product successfully removed from your database wishlist.",
+        { type: "success" },
       );
     } catch (err) {
       console.error(err);
-      alert(`Error: ${err.message}`);
+      notify(err.message || "Failed to remove item.", { type: "error" });
     }
   };
 
@@ -149,10 +177,10 @@ export default function Wishlist() {
         throw new Error(data.error || "Failed to update notes.");
       }
 
-      alert(data.message || "Wishlist shopping notes updated successfully.");
+      notify(data.message || "Wishlist shopping notes updated successfully.", { type: "success" });
     } catch (err) {
       console.error(err);
-      alert(`Error: ${err.message}`);
+      notify(err.message || "Failed to update notes.", { type: "error" });
     }
   };
 
@@ -230,7 +258,7 @@ export default function Wishlist() {
                     className="wishlist-item-card backend-card-height"
                   >
                     <div className="wishlist-item-image-box">
-                      <img src={displayImage} alt={displayName} />
+                      <img src={displayImage} alt={displayName} onError={handleImgError} />
                     </div>
 
                     <div className="wishlist-item-details-box">

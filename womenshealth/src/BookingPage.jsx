@@ -2,9 +2,13 @@ import React, { useState, useEffect, useMemo } from "react";
 import Navbar from "./Navbar";
 import { DOCTORS_DATA } from "./doctorsData";
 import { apiUrl } from "./api";
+import { useNotify } from "./notifications.jsx";
 import "./doctorspage.css";
 
+const DOCTOR_IMG_FALLBACK = "/dct.png";
+
 export default function DoctorsPage() {
+  const notify = useNotify();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDoctor, setSelectedDoctor] = useState(DOCTORS_DATA[0]);
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -32,18 +36,18 @@ export default function DoctorsPage() {
 
   const getDoctorImage = (image) => {
     if (!image) {
-      return "/dtc.jpg";
+      return DOCTOR_IMG_FALLBACK;
     }
 
     return image;
   };
 
   const handleImageError = (event) => {
-    if (event.currentTarget.src.endsWith("/dtc.jpg")) {
+    if (event.currentTarget.src.endsWith(DOCTOR_IMG_FALLBACK)) {
       return;
     }
 
-    event.currentTarget.src = "/dtc.jpg";
+    event.currentTarget.src = DOCTOR_IMG_FALLBACK;
   };
 
   // Form Fields Parameters
@@ -74,11 +78,11 @@ export default function DoctorsPage() {
     e.preventDefault();
 
     if (!bookingDate) {
-      return alert("Please select a convenient date for your appointment.");
+      return notify("Please select a convenient date for your appointment.", { type: "error" });
     }
 
     if (!selectedDoctor || !selectedDoctor.id) {
-      return alert("Technical error: Doctor selection missing.");
+      return notify("Technical error: Doctor selection missing.", { type: "error" });
     }
 
     setSubmitting(true);
@@ -88,8 +92,9 @@ export default function DoctorsPage() {
     if (!token) {
       setSubmitting(false);
 
-      return alert(
+      return notify(
         "Authentication session has expired. Please log out and sign back in to book a consultation.",
+        { type: "error" },
       );
     }
 
@@ -120,9 +125,10 @@ export default function DoctorsPage() {
         );
       }
 
-      alert(
+      notify(
         data.message ||
           `Appointment with ${selectedDoctor.name} booked successfully!`,
+        { type: "success" },
       );
 
       setShowBookingModal(false);
@@ -131,8 +137,9 @@ export default function DoctorsPage() {
     } catch (err) {
       console.error("Booking Error Trace:", err);
 
-      alert(
+      notify(
         `Reservation Failed: ${err.message}. Ensure your backend server is active on port 3000.`,
+        { type: "error" },
       );
     } finally {
       setSubmitting(false);

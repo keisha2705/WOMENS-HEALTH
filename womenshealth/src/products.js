@@ -335,7 +335,7 @@
     id: "prod-pads-subzpads",
     label: "Subz Pads Reusable Pack",
     category: "Menstrual Care",
-    imgSrc: "/WhImages/wh16jpg",
+    imgSrc: "/WhImages/wh16.jpg",
     saPricing: "R150 - R220 complete kit",
     desc: "Eco-friendly, clipping sanitary pads designed for long-term school support initiatives.",
     detailedKnowledge: {
@@ -451,7 +451,7 @@
     id: "prod-pill-mural",
     label: "Oralcon Combined Pill",
     category: "Contraception",
-    imgSrc: "/WhImages/wh22.jpg",
+    imgSrc: "/WhImages/wh22.png",
     saPricing: "R20 - R50 (Often Free at State Clinics)",
     desc: "Widely utilized public and private sector low-cost daily birth control option.",
     detailedKnowledge: {
@@ -470,7 +470,7 @@
     id: "prod-patch-evra",
     label: "Evra Contraceptive Patch",
     category: "Contraception",
-    imgSrc: "/WhImages/wh22.jpg",
+    imgSrc: "/WhImages/wh22.png",
     saPricing: "R290 - R390 per month",
     desc: "Transdermal hormone delivery patch applied weekly to the skin.",
     detailedKnowledge: {
@@ -544,7 +544,7 @@
     id: "prod-iud-copper",
     label: "Nova-T Non-Hormonal Copper IUD",
     category: "Contraception",
-    imgSrc: "/WhImages/wh26.jpg",
+    imgSrc: "/WhImages/wh26.webp",
     saPricing: "R1,200 - R2,200 upfront",
     desc: "100% hormone-free copper-wrapped intrauterine framework device.",
     detailedKnowledge: {
@@ -602,7 +602,7 @@
     id: "prod-pill-ellaone",
     label: "ellaOne Advanced Emergency Pill",
     category: "Contraception",
-    imgSrc: "/WhImages/wh29.jpg",
+    imgSrc: "/WhImages/wh29.webp",
     saPricing: "R280 - R360",
     desc: "High-efficacy emergency contraceptive tablet containing ulipristal acetate.",
     detailedKnowledge: {

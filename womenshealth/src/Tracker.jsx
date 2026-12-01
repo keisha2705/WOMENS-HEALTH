@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useMemo } from "react"; 
+import React, { useState, useEffect, useMemo, useCallback } from "react"; 
 import "./trackerpage.css";
-import Footer from "./Footer.jsx";"./Footer.jsx"
-import Navbar from "./Navbar.jsx"
+import Footer from "./Footer.jsx";
+import Navbar from "./Navbar.jsx";
+import { Link } from "react-router-dom";
 import { apiUrl } from "./api";
+import { useNotify } from "./notifications.jsx";
 
 export default function TrackerPage() {
+  const notify = useNotify();
   // Data structural state configurations
   const [logs, setLogs] = useState([]);
   const [cycleLength, setCycleLength] = useState(28);
@@ -49,62 +52,68 @@ export default function TrackerPage() {
   ];
 
   // 2. FETCH TRACKER LOG ENTRIES
-  useEffect(() => {
-    async function fetchTrackerLogs() {
-      const activeToken = getSecureHeaderToken();
+  const fetchTrackerLogs = useCallback(async () => {
+    const activeToken = getSecureHeaderToken();
 
-      if (!activeToken) {
-        console.warn("No active authorization token found in storage.");
-        setLogs([]); // Initialize with empty array cleanly
-        setLoading(false);
-        return;
-      }
-
-   try {
-  const res = await fetch(apiUrl('/api/tracker/logs'), {
-    method: "GET",
-    headers: {
-      "Authorization": activeToken,
-      "Content-Type": "application/json",
-    },
-  });
-
-        if (!res.ok) {
-          throw new Error("Could not pull logs from endpoint tracking database.");
-        }
-        
-        const data = await res.json();
-        
-        // Safety check to ensure logs state is always a manageable array list
-        if (data && Array.isArray(data)) {
-          setLogs(data);
-        } else {
-          setLogs([]);
-        }
-      } catch (err) {
-        console.error("Initial load log read error:", err);
-        setLogs([]); // Prevent empty server exceptions from breaking component states
-      } finally {
-        setLoading(false);
-      }
+    if (!activeToken) {
+      console.warn("No active authorization token found in storage.");
+      setLogs([]); // Initialize with empty array cleanly
+      setLoading(false);
+      return;
     }
-    fetchTrackerLogs();
+
+    try {
+      const res = await fetch(apiUrl('/api/tracker/logs'), {
+        method: "GET",
+        headers: {
+          "Authorization": activeToken,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Could not pull logs from endpoint tracking database.");
+      }
+
+      const data = await res.json();
+
+      // Safety check to ensure logs state is always a manageable array list
+      if (data && Array.isArray(data)) {
+        setLogs(data);
+      } else {
+        setLogs([]);
+      }
+    } catch (err) {
+      console.error("Initial load log read error:", err);
+      setLogs([]); // Prevent empty server exceptions from breaking component states
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchTrackerLogs();
+  }, [fetchTrackerLogs]);
 
   // Submit log
   const handleSaveLogEntry = async (e) => {
     e.preventDefault();
-    if (!startDate) return alert("Please select a valid onset date.");
+    if (!startDate) return notify("Please select a valid onset date.", { type: "error" });
     setSubmitting(true);
 
-    let storedToken = localStorage.getItem("authToken") || sessionStorage.getItem("authToken");
+    // Reuse the same token normalization as the read path (adds "Basic " if missing)
+    const activeToken = getSecureHeaderToken();
+    if (!activeToken) {
+      notify("No active login session found. Please log back in.", { type: "error" });
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const res = await fetch(apiUrl('/api/tracker/log'), {
         method: "POST",
         headers: {
-          //  FIXED: Securely attaches the Basic Auth wrapper your server requires to accept the write
-          "Authorization": `Basic ${storedToken}`, 
+          "Authorization": activeToken,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -118,17 +127,29 @@ export default function TrackerPage() {
       if (!res.ok) {
         throw new Error(`Server returned status code: ${res.status}`);
       }
-      
+
       const responseData = await res.json();
-      alert(responseData.message || "Metrics logged successfully to MongoDB!");
-      window.location.reload(); 
-      
+      notify(responseData.message || "Metrics logged successfully to MongoDB!", { type: "success" });
+
+      // Refresh in-app instead of a hard window.location.reload(), which
+      // re-requests /tracker from the static host and 404s on SPA routes.
+      await fetchTrackerLogs();
+
     } catch (err) {
       console.error("Auth Failure Debug:", err);
-      alert(`Connection Failed: ${err.message}. Your login token is unauthorized.`);
+      notify(`Connection Failed: ${err.message}. Your login token is unauthorized.`, { type: "error" });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // Toggle a symptom pill on/off
+  const toggleSymptom = (symptom) => {
+    setSelectedSymptoms((prev) =>
+      prev.includes(symptom)
+        ? prev.filter((s) => s !== symptom)
+        : [...prev, symptom]
+    );
   };
 
   const cycleData = useMemo(() => {
@@ -559,7 +580,7 @@ export default function TrackerPage() {
             <div className="quick-actions-wrapper">
               <h2 className="section-heading">Quick Actions</h2>
               <div className="navigation-hyperlinks-grid">
-                <a href="/calendar" className="nav-action-hyperlink">
+                <Link to="/calendar" className="nav-action-hyperlink">
                   <div className="feature-icon">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -585,8 +606,8 @@ export default function TrackerPage() {
                     <small>Review auto-synced dates</small>
                   </span>
                   <span className="link-arrow">→</span>
-                </a>
-                <a href="/notes" className="nav-action-hyperlink">
+                </Link>
+                <Link to="/notes" className="nav-action-hyperlink">
                   <div className="feature-icon">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -612,7 +633,7 @@ export default function TrackerPage() {
                     <small>Log system metadata entries</small>
                   </span>
                   <span className="link-arrow">→</span>
-                </a>
+                </Link>
               </div>
             </div>
 
